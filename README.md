@@ -87,7 +87,7 @@ azzacorp/
 
 ### Prerequisites (all OS)
 
-- **Node.js 20+** — https://nodejs.org
+- **Node.js 20.19+** — https://nodejs.org
 - **npm** (comes with Node.js)
 - **Git** — https://git-scm.com
 - **VS Code** (recommended) — https://code.visualstudio.com
@@ -175,6 +175,19 @@ Open http://localhost:5174
 
 The frontend uses `/api/ezindustrion` by default. Set `VITE_EZINDUSTRION_API_BASE` only if the API is exposed at a different same-origin path. The API and its MongoDB database still need to be deployed separately; without that backend, the EzIndustrion interface loads but login and live data are unavailable.
 
+### Azza AI chat logs
+
+Azza AI can save successful chat turns to MongoDB Atlas when a visitor explicitly checks the storage-consent box. Without consent, the messages are not saved to this database. The chat text is still sent to Google Gemini to generate a reply. Saved logs are for internal review and do not automatically train the AI model.
+
+Create a MongoDB Atlas database user with read/write access to the AzzaCorp database, then add these environment variables in **Vercel → Project Settings → Environment Variables**:
+
+| Variable | Value |
+|---|---|
+| `MONGODB_URI` | MongoDB Atlas connection string (keep secret; never add a `VITE_` prefix) |
+| `MONGODB_DB` | Optional database name; defaults to `azzacorp` |
+
+Also configure `GEMINI_API_KEY` for the chat API. Redeploy after adding or changing environment variables. The API creates a `chat_logs` collection and expires records after 30 days using a MongoDB TTL index. Each saved record contains an anonymous conversation ID, the latest user message, the AI reply, model name, and timestamp; it does not store IP addresses. If MongoDB is unavailable, an opted-in request returns an error instead of pretending the chat was saved.
+
 ---
 
 ## Moving to Another Machine
@@ -202,7 +215,7 @@ npm run dev
 
 Open http://localhost:5174
 
-The AzzaCorp landing page does not require an `.env` file. EzIndustrion's live features require its separately deployed API and database; see [Deploying to Vercel](#deploying-to-vercel).
+The static AzzaCorp landing page does not require an `.env` file. Vercel-hosted Azza AI needs `GEMINI_API_KEY`; MongoDB chat logging additionally needs `MONGODB_URI` and optionally `MONGODB_DB`. EzIndustrion's live features require its separately deployed API and database; see [Deploying to Vercel](#deploying-to-vercel).
 
 ---
 

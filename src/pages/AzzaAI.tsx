@@ -113,6 +113,8 @@ function FormattedMessage({ content }: { content: string }) {
 export default function AzzaAI() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
+  const [conversationId, setConversationId] = useState(() => crypto.randomUUID());
+  const [saveChatConsent, setSaveChatConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
@@ -145,6 +147,8 @@ export default function AzzaAI() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: nextMessages.map(({ role, content }) => ({ role, content })),
+          conversationId,
+          saveChatLog: saveChatConsent,
         }),
       });
 
@@ -182,6 +186,7 @@ export default function AzzaAI() {
 
   function handleReset() {
     setMessages([]);
+    setConversationId(crypto.randomUUID());
     setError(null);
     setInput("");
     inputRef.current?.focus();
@@ -307,6 +312,19 @@ export default function AzzaAI() {
 
         {/* Input bar */}
         <form onSubmit={handleSubmit} className="border-t border-white/10 bg-space/60 p-3 sm:p-4">
+          <label className="mb-3 flex cursor-pointer items-start gap-2 text-xs leading-relaxed text-dust">
+            <input
+              type="checkbox"
+              checked={saveChatConsent}
+              onChange={(event) => setSaveChatConsent(event.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-violet-400"
+              data-testid="chat-log-consent"
+            />
+            <span>
+              Saya setuju pesan dan jawaban baru disimpan di MongoDB hingga 30 hari untuk evaluasi interaksi Azza AI.
+              Persetujuan opsional; pesan tanpa centang tidak dicatat. Pesan tetap diproses oleh layanan AI Google agar bisa dijawab, dan log tidak otomatis melatih model.
+            </span>
+          </label>
           <div className="flex items-end gap-2">
             <textarea
               ref={inputRef}
