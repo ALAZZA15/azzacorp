@@ -1,4 +1,4 @@
-import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, Fragment, KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Bot, RotateCcw, Send, Sparkles, User } from "lucide-react";
 
@@ -13,6 +13,58 @@ const STARTER_PROMPTS = [
   "Ceritakan tentang EzOrb dan Smart Key",
   "Bantu aku brainstorming ide aplikasi",
 ];
+
+function renderInline(text: string): ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-bone">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+      return (
+        <em key={idx} className="italic">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code key={idx} className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-violet-200">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <Fragment key={idx}>{part}</Fragment>;
+  });
+}
+
+function FormattedMessage({ content }: { content: string }) {
+  const lines = content.split("\n");
+  return (
+    <div className="space-y-1.5">
+      {lines.map((line, i) => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          return <div key={i} className="h-1" />;
+        }
+        const bulletMatch = trimmed.match(/^[-*]\s+(.*)$/);
+        if (bulletMatch) {
+          return (
+            <div key={i} className="flex gap-2 pl-1">
+              <span className="text-violet-400">•</span>
+              <span>{renderInline(bulletMatch[1])}</span>
+            </div>
+          );
+        }
+        return <p key={i}>{renderInline(line)}</p>;
+      })}
+    </div>
+  );
+}
 
 export default function AzzaAI() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -167,13 +219,13 @@ export default function AzzaAI() {
                     </span>
                   )}
                   <div
-                    className={`max-w-[82%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                    className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                       isUser
-                        ? "bg-violet-500/20 text-bone ring-1 ring-violet-400/30"
+                        ? "whitespace-pre-wrap bg-violet-500/20 text-bone ring-1 ring-violet-400/30"
                         : "border border-white/5 bg-space/70 text-bone"
                     }`}
                   >
-                    {msg.content}
+                    {isUser ? msg.content : <FormattedMessage content={msg.content} />}
                   </div>
                   {isUser && (
                     <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl bg-cosmic/10 ring-1 ring-cosmic/30">
