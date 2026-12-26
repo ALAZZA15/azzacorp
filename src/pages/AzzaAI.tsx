@@ -71,11 +71,12 @@ export default function AzzaAI() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const messagesContainer = messagesContainerRef.current;
+    messagesContainer?.scrollTo({ top: messagesContainer.scrollHeight, behavior: "smooth" });
   }, [messages, loading]);
 
   async function sendMessage(text: string) {
@@ -185,7 +186,7 @@ export default function AzzaAI() {
 
       {/* Chat container */}
       <div className="relative mt-6 flex h-[58dvh] min-h-[380px] flex-col overflow-hidden rounded-3xl border border-white/10 bg-space-soft/50 backdrop-blur-xl">
-        <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
+        <div ref={messagesContainerRef} className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
           {messages.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <span className="grid size-14 place-items-center rounded-2xl bg-violet-400/10 ring-1 ring-violet-400/30">
@@ -258,7 +259,6 @@ export default function AzzaAI() {
             </div>
           )}
 
-          <div ref={bottomRef} />
         </div>
 
         {/* Input bar */}
