@@ -15,6 +15,9 @@ export default function Navbar() {
           <a href="#about" className="hidden rounded-full px-3 py-2 transition-colors hover:text-bone sm:block">
             About
           </a>
+          <Link to="/support" className="rounded-full px-3 py-2 transition-colors hover:text-bone">
+            Dukung
+          </Link>
           <a
             href="#contact"
             className="ml-2 rounded-full bg-cosmic/10 px-4 py-2 text-cosmic ring-1 ring-cosmic/30 transition-colors hover:bg-cosmic/20"

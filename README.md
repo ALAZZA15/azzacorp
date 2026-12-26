@@ -35,6 +35,7 @@ EzPrayer's download link expects a GitHub Release asset named `EzPrayer-Setup-1.
 - **Responsive** — works on mobile, tablet, and desktop
 - **Division showcase** — each product has its own card with status badge and accent color
 - **Smooth navigation** — sticky navbar, anchor links, and React Router routes
+- **Support page prototype** — `/support` with donation amount selection and a preview; payment is not available yet
 - **About section** — tells the Azza Corp story with key facts
 - **Contact & footer** — links to GitHub, email, and all divisions
 
@@ -70,6 +71,7 @@ azzacorp/
 │   ├── pages/
 │   │   ├── Home.tsx             # Landing (hero, divisions, about, CTA)
 │   │   ├── OtherSoftware.tsx    # Other Software products and EzPrayer download
+│   │   ├── Support.tsx          # Support page prototype
 │   │   └── Placeholder.tsx      # /smartkey and fallback page
 │   ├── App.tsx                  # Routes
 │   ├── index.css                # Tailwind + cosmic theme

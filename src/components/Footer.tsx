@@ -36,6 +36,7 @@ export default function Footer() {
                   GitHub
                 </a>
               </li>
+              <li><a href="/support" className="transition-colors hover:text-cosmic">Dukung Azza Corp</a></li>
             </ul>
           </div>
         </div>

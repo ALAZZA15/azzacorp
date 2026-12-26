@@ -1,4 +1,5 @@
-import { ArrowRight, Atom, Bot, Boxes, Building2, KeyRound, Sparkles } from "lucide-react";
+import { ArrowRight, Atom, Bot, Boxes, Building2, Heart, KeyRound, Sparkles } from "lucide-react";
+import { Link } from "react-router-dom";
 import DivisionCard from "@/components/DivisionCard";
 
 export default function Home() {
@@ -151,6 +152,13 @@ export default function Home() {
             >
               Say hello
             </a>
+            <Link
+              to="/support"
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-cosmic/30 bg-cosmic/5 px-6 text-sm font-semibold text-cosmic transition-colors hover:bg-cosmic/10"
+            >
+              <Heart className="size-4" />
+              Dukung Azza
+            </Link>
           </div>
         </div>
       </section>

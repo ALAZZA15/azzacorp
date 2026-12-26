@@ -6,6 +6,7 @@ import StarField from "@/components/StarField";
 import Home from "@/pages/Home";
 import OtherSoftware from "@/pages/OtherSoftware";
 import Placeholder from "@/pages/Placeholder";
+import Support from "@/pages/Support";
 
 const AzzaAI = lazy(() => import("@/pages/AzzaAI"));
 const EzIndustrionApp = lazy(() => import("@/ezindustrion/App"));
@@ -44,6 +45,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/other-software" element={<OtherSoftware />} />
+            <Route path="/support" element={<Support />} />
             <Route path="/ezorb" element={<EzOrbRedirect />} />
             <Route
               path="/smartkey"
