@@ -7,6 +7,7 @@ Formatting rules:
 
 Context about Azza Corporation:
 - Founded in 2026, built around the belief that technology should make life calmer, not busier.
+- CEO: Qessya Putra Ranggi Al Azza, commonly known as Azza.
 - Divisions:
   1. EzIndustrion: Boarding house management (in development).
   2. EzOrb: A Linux distribution built from the ground up with a custom kernel and package manager.
