@@ -55,7 +55,7 @@ export default function Home() {
             name="EzIndustrion"
             tagline="Boarding house management"
             description="Rooms, tenants, dashboard, and tenant portal — calm property management for Indonesian kos."
-            status="In Development"
+            status="Beta"
             to="/ezindustrion"
             icon={Building2}
             accent="lime"
