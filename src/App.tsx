@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { Route, Routes, useLocation } from "react-router-dom";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import StarField from "@/components/StarField";
@@ -7,6 +7,8 @@ import AzzaAI from "@/pages/AzzaAI";
 import Home from "@/pages/Home";
 import OtherSoftware from "@/pages/OtherSoftware";
 import Placeholder from "@/pages/Placeholder";
+
+const EzIndustrionApp = lazy(() => import("@/ezindustrion/App"));
 
 function EzOrbRedirect() {
   useEffect(() => {
@@ -17,6 +19,18 @@ function EzOrbRedirect() {
 }
 
 export default function App() {
+  const { pathname } = useLocation();
+
+  if (pathname === "/ezindustrion" || pathname.startsWith("/ezindustrion/")) {
+    return (
+      <div className="min-h-dvh bg-page text-foreground">
+        <Suspense fallback={<div className="min-h-dvh bg-page" />}>
+          <EzIndustrionApp />
+        </Suspense>
+      </div>
+    );
+  }
+
   return (
     <div className="relative min-h-dvh">
       <StarField />
@@ -27,17 +41,6 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/other-software" element={<OtherSoftware />} />
             <Route path="/ezorb" element={<EzOrbRedirect />} />
-            <Route
-              path="/ezindustrion"
-              element={
-                <Placeholder
-                  title="EzIndustrion"
-                  tagline="Boarding house management"
-                  description="EzIndustrion is currently in development and has not been released yet. Check back soon for updates."
-                  accent="cyan"
-                />
-              }
-            />
             <Route
               path="/smartkey"
               element={

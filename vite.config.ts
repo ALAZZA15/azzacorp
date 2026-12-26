@@ -11,5 +11,12 @@ export default defineConfig({
   },
   server: {
     port: 5174,
+    proxy: {
+      "/api/ezindustrion": {
+        target: "http://localhost:8001",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/ezindustrion/, "/api"),
+      },
+    },
   },
 });

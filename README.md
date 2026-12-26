@@ -31,6 +31,7 @@ EzPrayer's download link expects a GitHub Release asset named `EzPrayer-Setup-1.
 ## Features
 
 - **Cosmic design** — deep blue space background, star field, cyan accents, and Mars red highlights
+- **EzIndustrion application** — owner dashboard, room and tenant management, and tenant portal at `/ezindustrion`
 - **Responsive** — works on mobile, tablet, and desktop
 - **Division showcase** — each product has its own card with status badge and accent color
 - **Smooth navigation** — sticky navbar, anchor links, and React Router routes
@@ -41,11 +42,12 @@ EzPrayer's download link expects a GitHub Release asset named `EzPrayer-Setup-1.
 
 ## Tech Stack
 
-- **React 18** + **TypeScript**
+- **React 19** + **TypeScript**
 - **Vite** (build tool)
 - **React Router** (routing)
 - **Tailwind CSS** (styling)
 - **Lucide React** (icons)
+- **TanStack Query**, **Radix UI**, and **Sonner** (EzIndustrion app)
 - **clsx** + **tailwind-merge** (class utilities)
 
 ---
@@ -62,12 +64,13 @@ azzacorp/
 │   │   ├── Footer.tsx           # Site footer
 │   │   ├── Navbar.tsx           # Sticky navigation
 │   │   └── StarField.tsx        # Cosmic background
+│   ├── ezindustrion/            # Integrated kos management app
 │   ├── lib/
 │   │   └── utils.ts             # cn() helper
 │   ├── pages/
 │   │   ├── Home.tsx             # Landing (hero, divisions, about, CTA)
 │   │   ├── OtherSoftware.tsx    # Other Software products and EzPrayer download
-│   │   └── Placeholder.tsx      # /ezorb, /smartkey, /ai
+│   │   └── Placeholder.tsx      # /smartkey and fallback page
 │   ├── App.tsx                  # Routes
 │   ├── index.css                # Tailwind + cosmic theme
 │   ├── main.tsx                 # Entry point
@@ -110,6 +113,8 @@ npm run dev
 ```
 
 Open http://localhost:5174
+
+The integrated EzIndustrion frontend expects its API on `http://localhost:8001` during development. Start the EzIndustrion backend separately as described in the [EzIndustrion setup guide](https://github.com/ALAZZA15/ezindustrion).
 
 ---
 
@@ -165,7 +170,10 @@ Open http://localhost:5174
 1. Push the project to GitHub.
 2. In Vercel, choose **Add New → Project** and import the `azzacorp` repository.
 3. Use `npm run build` as the build command and `dist` as the output directory.
-4. Deploy. The included `vercel.json` routes React Router paths, such as `/other-software`, back to the app.
+4. Configure a same-origin rewrite from `/api/ezindustrion/:path*` to the deployed EzIndustrion backend's `/api/:path*` endpoint. The backend must allow credentialed requests from `https://azzacorp.vercel.app`.
+5. Deploy. The included `vercel.json` routes React Router paths, such as `/other-software` and `/ezindustrion/owner`, back to the app.
+
+The frontend uses `/api/ezindustrion` by default. Set `VITE_EZINDUSTRION_API_BASE` only if the API is exposed at a different same-origin path. The API and its MongoDB database still need to be deployed separately; without that backend, the EzIndustrion interface loads but login and live data are unavailable.
 
 ---
 
@@ -194,7 +202,7 @@ npm run dev
 
 Open http://localhost:5174
 
-> No `.env` file is needed for this project — all content is static.
+The AzzaCorp landing page does not require an `.env` file. EzIndustrion's live features require its separately deployed API and database; see [Deploying to Vercel](#deploying-to-vercel).
 
 ---
 
