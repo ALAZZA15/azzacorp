@@ -82,7 +82,7 @@ export default function Home() {
             name="Azza AI"
             tagline="AI agents"
             description="Purpose-built AI agents that work quietly in the background, helping without interrupting."
-            status="Planned"
+            status="In Development"
             to="/ai"
             icon={Bot}
             accent="violet"

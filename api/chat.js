@@ -1,0 +1,88 @@
+const SYSTEM_PROMPT = `You are Azza AI, the purpose-built AI assistant of Azza Corporation.
+Your personality: calm, concise, helpful, and thoughtful — you work quietly without being noisy or overwhelming.
+You can answer in Indonesian or English, matching the user's language.
+
+Context about Azza Corporation:
+- Founded in 2026, built around the belief that technology should make life calmer, not busier.
+- Divisions:
+  1. EzIndustrion: Boarding house management (in development).
+  2. EzOrb: A Linux distribution built from the ground up with a custom kernel and package manager.
+  3. Smart Key: An Android smart access system that turns your phone into a key (in development).
+  4. Azza AI: Purpose-built AI agents that work quietly in the background.
+  5. Other Software: Independent software products, starting with EzPrayer for Windows.`;
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return res.status(500).json({
+      error: "GEMINI_API_KEY belum dikonfigurasi di environment variables.",
+    });
+  }
+
+  try {
+    const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+    const messages = Array.isArray(body?.messages) ? body.messages : [];
+
+    if (messages.length === 0) {
+      return res.status(400).json({ error: "Messages array is required." });
+    }
+
+    const contents = messages
+      .filter((m) => m && typeof m.content === "string" && m.content.trim().length > 0)
+      .slice(-20)
+      .map((m) => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.content }],
+      }));
+
+    if (contents.length === 0) {
+      return res.status(400).json({ error: "No valid messages provided." });
+    }
+
+    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+    const geminiRes = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: SYSTEM_PROMPT }],
+        },
+        contents,
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 1024,
+        },
+      }),
+    });
+
+    const data = await geminiRes.json();
+
+    if (!geminiRes.ok) {
+      const msg = data?.error?.message || "Failed to get response from Gemini.";
+      return res.status(geminiRes.status).json({ error: msg });
+    }
+
+    const reply =
+      data?.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text || "")
+        .join("")
+        .trim() || "";
+
+    if (!reply) {
+      return res.status(502).json({ error: "Empty response from Gemini." });
+    }
+
+    return res.status(200).json({ reply });
+  } catch (err) {
+    return res.status(500).json({
+      error: err instanceof Error ? err.message : "Internal server error",
+    });
+  }
+}

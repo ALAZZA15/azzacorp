@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router-dom";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import StarField from "@/components/StarField";
+import AzzaAI from "@/pages/AzzaAI";
 import Home from "@/pages/Home";
 import OtherSoftware from "@/pages/OtherSoftware";
 import Placeholder from "@/pages/Placeholder";
@@ -48,17 +49,7 @@ export default function App() {
                 />
               }
             />
-            <Route
-              path="/ai"
-              element={
-                <Placeholder
-                  title="Azza AI"
-                  tagline="AI agents"
-                  description="Purpose-built AI agents that work quietly in the background, helping without interrupting. Currently planned."
-                  accent="violet"
-                />
-              }
-            />
+            <Route path="/ai" element={<AzzaAI />} />
             <Route
               path="*"
               element={
