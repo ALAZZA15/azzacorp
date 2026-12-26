@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type DivisionStatus = "Live" | "In Development" | "Planned";
+type DivisionStatus = "Live" | "Beta" | "In Development" | "Planned";
 
 interface Props {
   name: string;
@@ -25,6 +25,7 @@ const ACCENT: Record<Props["accent"], { glow: string; ring: string; text: string
 
 const STATUS_STYLE: Record<DivisionStatus, string> = {
   Live: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/30",
+  Beta: "bg-violet-400/10 text-violet-300 ring-violet-400/30",
   "In Development": "bg-amber-400/10 text-amber-300 ring-amber-400/30",
   Planned: "bg-dust/10 text-dust ring-dust/20",
 };
