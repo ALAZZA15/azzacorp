@@ -1,7 +1,18 @@
 import { FormEvent, Fragment, KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
 import katex from "katex";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Bot, RotateCcw, Send, Sparkles, User } from "lucide-react";
+import {
+  ArrowLeft,
+  Atom,
+  Bot,
+  Boxes,
+  Building2,
+  KeyRound,
+  RotateCcw,
+  Send,
+  Sparkles,
+  User,
+} from "lucide-react";
 import "katex/dist/katex.min.css";
 
 interface Message {
@@ -11,9 +22,52 @@ interface Message {
 }
 
 const STARTER_PROMPTS = [
-  "Apa itu Azza Corporation?",
-  "Ceritakan tentang EzOrb dan Smart Key",
-  "Bantu aku brainstorming ide aplikasi",
+  "Apa saja yang sedang dikembangkan Azza Corp?",
+  "Jelaskan keamanan Smart Key (ESP32, LoRa & SHA-256)",
+  "Ceritakan tentang EzOrb dan EzIndustrion",
+];
+
+const DIVISIONS = [
+  {
+    name: "EzIndustrion",
+    status: "Beta",
+    icon: Building2,
+    accent: "text-lime border-lime/25 bg-lime/10",
+    intro: "Platform manajemen rumah kos Indonesia: kamar, penghuni, dashboard operasional, dan portal penyewa.",
+    prompt: "Jelaskan lebih detail tentang EzIndustrion dan fitur yang sedang dikembangkan.",
+  },
+  {
+    name: "EzOrb",
+    status: "Active",
+    icon: Atom,
+    accent: "text-cosmic border-cosmic/25 bg-cosmic/10",
+    intro: "Distribusi Linux yang dibangun dari nol dengan custom kernel, package manager sendiri, dan UX yang rapi.",
+    prompt: "Ceritakan tentang EzOrb Linux, custom kernel, dan rencana asisten offline-nya.",
+  },
+  {
+    name: "Smart Key",
+    status: "In Development",
+    icon: KeyRound,
+    accent: "text-mars-soft border-mars/25 bg-mars/10",
+    intro: "Kontrol motor jarak jauh via Android, ESP32, LoRa & GPS dengan SHA-256, Public/Private Key, dan Handshake.",
+    prompt: "Bagaimana cara kerja keamanan Smart Key dengan ESP32, LoRa, GPS, dan SHA-256?",
+  },
+  {
+    name: "Azza AI",
+    status: "Beta",
+    icon: Bot,
+    accent: "text-violet-300 border-violet-400/25 bg-violet-400/10",
+    intro: "Asisten AI web dengan dukungan matematika LaTeX, serta calon asisten pribadi offline di dalam EzOrb Linux.",
+    prompt: "Apa perbedaan Azza AI versi web saat ini dengan rencana asisten di EzOrb?",
+  },
+  {
+    name: "Other Software",
+    status: "Release Prep",
+    icon: Boxes,
+    accent: "text-cosmic border-cosmic/25 bg-cosmic/10",
+    intro: "Kumpulan perangkat lunak independen dari Azza Corp, dimulai dengan aplikasi Windows EzPrayer.",
+    prompt: "Produk apa saja yang masuk ke divisi Other Software seperti EzPrayer?",
+  },
 ];
 
 const MATH_PATTERN =
@@ -346,6 +400,54 @@ export default function AzzaAI() {
             </button>
           </div>
         </form>
+      </div>
+
+      {/* Pengenalan Setiap Kubu Azza Corp */}
+      <div className="relative mt-8">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-heading text-lg font-bold text-bone">Pengenalan Kubu &amp; Pengembangan Azza Corp</h2>
+            <p className="text-xs text-dust">
+              Klik salah satu kubu di bawah untuk langsung menanyakan detailnya ke Azza AI.
+            </p>
+          </div>
+          <span className="rounded-full border border-white/10 bg-space-soft/60 px-3 py-1 text-[11px] font-medium text-dust">
+            5 Divisi Utama
+          </span>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {DIVISIONS.map((div) => {
+            const Icon = div.icon;
+            return (
+              <button
+                key={div.name}
+                type="button"
+                disabled={loading}
+                onClick={() => void sendMessage(div.prompt)}
+                className="group flex flex-col justify-between rounded-2xl border border-white/10 bg-space-soft/50 p-4 text-left backdrop-blur transition-all hover:border-violet-400/40 hover:bg-space-soft/80 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`inline-flex size-8 items-center justify-center rounded-xl border ${div.accent}`}>
+                      <Icon className="size-4" />
+                    </span>
+                    <span className="rounded-full border border-white/10 bg-space/60 px-2.5 py-0.5 text-[10px] font-medium text-dust">
+                      {div.status}
+                    </span>
+                  </div>
+                  <h3 className="mt-3 font-heading text-base font-bold text-bone group-hover:text-violet-300">
+                    {div.name}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-dust">{div.intro}</p>
+                </div>
+                <span className="mt-3 text-[11px] font-semibold text-violet-300/90 group-hover:text-violet-300">
+                  Tanya Azza AI →
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </section>
   );
