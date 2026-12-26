@@ -6,6 +6,7 @@ import StarField from "@/components/StarField";
 import Home from "@/pages/Home";
 import OtherSoftware from "@/pages/OtherSoftware";
 import Placeholder from "@/pages/Placeholder";
+import SmartKey from "@/pages/SmartKey";
 import Support from "@/pages/Support";
 
 const AzzaAI = lazy(() => import("@/pages/AzzaAI"));
@@ -47,17 +48,7 @@ export default function App() {
             <Route path="/other-software" element={<OtherSoftware />} />
             <Route path="/support" element={<Support />} />
             <Route path="/ezorb" element={<EzOrbRedirect />} />
-            <Route
-              path="/smartkey"
-              element={
-                <Placeholder
-                  title="Smart Key"
-                  tagline="A smart access system"
-                  description="An Android application that turns your phone into a key — secure, simple, and fast. Currently in active development."
-                  accent="mars"
-                />
-              }
-            />
+            <Route path="/smartkey" element={<SmartKey />} />
             <Route
               path="/ai"
               element={

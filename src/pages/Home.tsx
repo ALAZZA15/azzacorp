@@ -72,8 +72,8 @@ export default function Home() {
           />
           <DivisionCard
             name="Smart Key"
-            tagline="A smart access system"
-            description="An Android application that turns your phone into a key — secure, simple, and fast."
+            tagline="Encrypted vehicle access"
+            description="Android remote motorcycle control via ESP32, LoRa & GPS — secured with SHA-256, digital signatures, and public/private key handshakes."
             status="In Development"
             to="/smartkey"
             icon={KeyRound}
