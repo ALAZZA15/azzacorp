@@ -1,6 +1,8 @@
 import { FormEvent, Fragment, KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
+import katex from "katex";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Bot, RotateCcw, Send, Sparkles, User } from "lucide-react";
+import "katex/dist/katex.min.css";
 
 interface Message {
   id: string;
@@ -14,9 +16,41 @@ const STARTER_PROMPTS = [
   "Bantu aku brainstorming ide aplikasi",
 ];
 
+const MATH_PATTERN =
+  /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\$(?!\$)(?:\\.|[^$\\])+\$|\\\((?:\\.|[^\\])*?\\\)|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
+const BLOCK_MATH_PATTERN = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\])/g;
+
+function renderMath(delimitedExpression: string, key: string, displayMode: boolean): ReactNode {
+  const expression = displayMode
+    ? delimitedExpression.slice(2, -2)
+    : delimitedExpression.startsWith("\\(")
+      ? delimitedExpression.slice(2, -2)
+      : delimitedExpression.slice(1, -1);
+  const html = katex.renderToString(expression.trim(), {
+    displayMode,
+    throwOnError: false,
+    strict: "ignore",
+    trust: false,
+  });
+
+  return displayMode ? (
+    <div key={key} className="overflow-x-auto py-2 text-center" dangerouslySetInnerHTML={{ __html: html }} />
+  ) : (
+    <span key={key} dangerouslySetInnerHTML={{ __html: html }} />
+  );
+}
+
 function renderInline(text: string): ReactNode[] {
-  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
+  const parts = text.split(MATH_PATTERN);
   return parts.map((part, idx) => {
+    if (
+      (part.startsWith("$") && part.endsWith("$")) ||
+      (part.startsWith("\\(") && part.endsWith("\\)")) ||
+      (part.startsWith("\\[") && part.endsWith("\\]"))
+    ) {
+      const displayMode = part.startsWith("$$") || part.startsWith("\\[");
+      return renderMath(part, String(idx), displayMode);
+    }
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
         <strong key={idx} className="font-semibold text-bone">
@@ -43,24 +77,34 @@ function renderInline(text: string): ReactNode[] {
 }
 
 function FormattedMessage({ content }: { content: string }) {
-  const lines = content.split("\n");
+  const sections = content.split(BLOCK_MATH_PATTERN);
   return (
     <div className="space-y-1.5">
-      {lines.map((line, i) => {
-        const trimmed = line.trim();
-        if (!trimmed) {
-          return <div key={i} className="h-1" />;
+      {sections.map((section, sectionIndex) => {
+        if (
+          (section.startsWith("$$") && section.endsWith("$$")) ||
+          (section.startsWith("\\[") && section.endsWith("\\]"))
+        ) {
+          return renderMath(section, `math-${sectionIndex}`, true);
         }
-        const bulletMatch = trimmed.match(/^[-*]\s+(.*)$/);
-        if (bulletMatch) {
-          return (
-            <div key={i} className="flex gap-2 pl-1">
-              <span className="text-violet-400">•</span>
-              <span>{renderInline(bulletMatch[1])}</span>
-            </div>
-          );
-        }
-        return <p key={i}>{renderInline(line)}</p>;
+
+        return section.split("\n").map((line, lineIndex) => {
+          const trimmed = line.trim();
+          const key = `${sectionIndex}-${lineIndex}`;
+          if (!trimmed) {
+            return <div key={key} className="h-1" />;
+          }
+          const bulletMatch = trimmed.match(/^[-*]\s+(.*)$/);
+          if (bulletMatch) {
+            return (
+              <div key={key} className="flex gap-2 pl-1">
+                <span className="text-violet-400">•</span>
+                <span>{renderInline(bulletMatch[1])}</span>
+              </div>
+            );
+          }
+          return <p key={key}>{renderInline(line)}</p>;
+        });
       })}
     </div>
   );

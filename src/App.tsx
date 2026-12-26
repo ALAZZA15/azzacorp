@@ -3,11 +3,11 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import StarField from "@/components/StarField";
-import AzzaAI from "@/pages/AzzaAI";
 import Home from "@/pages/Home";
 import OtherSoftware from "@/pages/OtherSoftware";
 import Placeholder from "@/pages/Placeholder";
 
+const AzzaAI = lazy(() => import("@/pages/AzzaAI"));
 const EzIndustrionApp = lazy(() => import("@/ezindustrion/App"));
 
 function EzOrbRedirect() {
@@ -56,7 +56,14 @@ export default function App() {
                 />
               }
             />
-            <Route path="/ai" element={<AzzaAI />} />
+            <Route
+              path="/ai"
+              element={
+                <Suspense fallback={<div className="min-h-[70dvh]" />}>
+                  <AzzaAI />
+                </Suspense>
+              }
+            />
             <Route
               path="*"
               element={
