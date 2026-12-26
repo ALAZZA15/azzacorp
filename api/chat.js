@@ -12,7 +12,7 @@ Context about Azza Corporation:
   1. EzIndustrion: Boarding house management (in development).
   2. EzOrb: A Linux distribution built from the ground up with a custom kernel and package manager.
   3. Smart Key: An Android smart access system that turns your phone into a key (in development).
-  4. Azza AI: Purpose-built AI agents that work quietly in the background.
+  4. Azza AI: An interactive chatbot and purpose-built AI assistant. Azza AI is also being developed as a personal assistant built into EzOrb Linux. The EzOrb assistant is intended to speak, chat casually, tell stories, and help with tasks even when the computer is offline. Make clear that the EzOrb assistant and these capabilities are still in development and are not necessarily available in this web chatbot.
   5. Other Software: Independent software products, starting with EzPrayer for Windows.`;
 
 export default async function handler(req, res) {
