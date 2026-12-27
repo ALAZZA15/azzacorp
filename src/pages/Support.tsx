@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, Heart, Info, MessageCircle, Sparkles } from "lucide-react";
+import { ArrowDownToLine, ArrowLeft, Heart, Info, QrCode, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const AMOUNTS = [5000, 10000, 25000, 50000];
@@ -51,11 +51,11 @@ export default function Support() {
 
       <div className="mx-auto mt-10 grid max-w-5xl gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="rounded-3xl border border-white/10 bg-space-soft/50 p-6 backdrop-blur sm:p-8">
-          <div className="flex items-start gap-3 rounded-2xl border border-amber-300/20 bg-amber-300/5 p-4">
-            <Info className="mt-0.5 size-5 shrink-0 text-amber-200" />
+          <div className="flex items-start gap-3 rounded-2xl border border-cosmic/20 bg-cosmic/5 p-4">
+            <Info className="mt-0.5 size-5 shrink-0 text-cosmic" />
             <p className="text-sm leading-relaxed text-dust">
-              <span className="font-semibold text-bone">Mode pratinjau:</span>{" "}
-              belum ada pembayaran atau QR sungguhan. Form ini hanya untuk melihat alurnya.
+              <span className="font-semibold text-bone">QRIS Statis Aktif:</span>{" "}
+              kamu bisa langsung memindai QRIS untuk mengirim dukungan. Nominal dimasukkan secara manual di aplikasi pembayaran, dan konfirmasi otomatis belum terhubung.
             </p>
           </div>
 
@@ -173,11 +173,11 @@ export default function Support() {
             onClick={() => setShowCheckoutPreview(true)}
             className="mt-8 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-cosmic px-6 text-sm font-semibold text-space transition-colors hover:bg-cosmic-soft disabled:cursor-not-allowed disabled:bg-cosmic/30 disabled:text-space/70"
           >
-            <Heart className="size-4" />
-            Lihat simulasi pembayaran
+            <QrCode className="size-4" />
+            Tampilkan QRIS Pembayaran
           </button>
           <p className="mt-3 text-center text-xs text-dust">
-            Nama dan pesan hanya tampil di pratinjau; tidak dikirim atau disimpan.
+            Nama dan pesan hanya tampil di pratinjau; belum dikirim atau disimpan ke server.
           </p>
         </div>
 
@@ -209,42 +209,54 @@ export default function Support() {
             <div className="rounded-3xl border border-cosmic/20 bg-space-soft/50 p-6 backdrop-blur sm:p-8">
               <div className="flex items-center gap-3">
                 <span className="grid size-10 place-items-center rounded-xl bg-cosmic/10 text-cosmic ring-1 ring-cosmic/20">
-                  <MessageCircle className="size-5" />
+                  <QrCode className="size-5" />
                 </span>
                 <div>
-                  <h2 className="font-heading text-xl font-bold text-bone">Simulasi pembayaran</h2>
-                  <p className="text-xs text-dust">Bukan transaksi sungguhan</p>
+                  <h2 className="font-heading text-xl font-bold text-bone">Scan QRIS Statis</h2>
+                  <p className="text-xs text-dust">Mendukung GoPay, OVO, DANA, ShopeePay &amp; m-Banking</p>
                 </div>
               </div>
               <p className="mt-6 font-heading text-2xl font-bold text-cosmic">
                 {formatRupiah(amount)}
               </p>
-              <p className="mt-3 text-sm leading-relaxed text-dust">
-                {selectedAmount === "custom"
-                  ? "Jalur nominal bebas: nanti QRIS GoPay statis ditampilkan. Pembeli memasukkan nominal ini sendiri setelah memindai QR."
-                  : "Jalur nominal pilihan: QR dinamis diperlukan agar nominal otomatis terisi. Integrasi ini belum tersedia."}
+              <p className="mt-2 text-sm leading-relaxed text-dust">
+                Pindai QRIS di bawah ini, lalu masukkan nominal{" "}
+                <span className="font-semibold text-bone">{formatRupiah(amount)}</span>{" "}
+                secara manual di aplikasi pembayaranmu.
               </p>
-              <div className="mt-5 rounded-2xl border border-dashed border-white/15 px-5 py-8 text-center">
-                <Sparkles className="mx-auto size-6 text-cosmic" />
-                <p className="mt-3 text-sm font-semibold text-bone">QR pembayaran belum terhubung</p>
-                <p className="mt-1 text-xs text-dust">Tidak ada QR yang bisa dipindai di mode pratinjau.</p>
+              <div className="mt-5 overflow-hidden rounded-2xl border border-white/15 bg-white p-3">
+                <img
+                  src="/qris.jpeg"
+                  alt="QRIS Statis Azza Corp"
+                  className="mx-auto max-h-80 w-auto rounded-xl object-contain"
+                />
               </div>
-              <button
-                type="button"
-                onClick={() => setShowCheckoutPreview(false)}
-                className="mt-5 text-sm font-semibold text-cosmic transition-colors hover:text-cosmic-soft"
-              >
-                Kembali ke pilihan nominal
-              </button>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <a
+                  href="/qris.jpeg"
+                  download="QRIS-Azza-Corp.jpeg"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-cosmic/30 bg-cosmic/10 px-4 py-2 text-xs font-semibold text-cosmic transition-colors hover:bg-cosmic/20"
+                >
+                  <ArrowDownToLine className="size-3.5" />
+                  Simpan QRIS
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setShowCheckoutPreview(false)}
+                  className="text-xs font-semibold text-dust transition-colors hover:text-bone"
+                >
+                  Ubah nominal
+                </button>
+              </div>
             </div>
           ) : (
             <div className="rounded-3xl border border-white/10 bg-space-soft/50 p-6 backdrop-blur sm:p-8">
               <p className="text-xs font-semibold uppercase tracking-wider text-dust">Langkah berikutnya</p>
               <p className="mt-3 font-heading text-xl font-bold text-bone">
-                Pilih nominal untuk melihat alurnya
+                Pilih nominal lalu tampilkan QRIS
               </p>
               <p className="mt-2 text-sm leading-relaxed text-dust">
-                QR GoPay statis dan pembayaran otomatis akan ditambahkan setelah prototype ini disepakati.
+                QRIS statis sudah siap dipindai. QR dinamis dengan nominal otomatis akan menyusul jika payment gateway sudah terhubung.
               </p>
             </div>
           )}
