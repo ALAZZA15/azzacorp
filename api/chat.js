@@ -54,7 +54,13 @@ Context about Azza Corporation:
      - Flagship Product: EzPrayer — a Windows desktop application (distributed as EzPrayer-Setup-1.0.0.exe via GitHub Releases at ALAZZA15/ezprayer).
 
 - Supporting Initiative:
-  - Support Page (/support, Status: Prototype): A donation preview page with preset Rupiah tiers (Rp5.000–Rp50.000) or custom amounts (Rp1.000–Rp10.000.000), optional supporter message/anonymous mode, and a simulated checkout preview explaining static GoPay QRIS vs dynamic QR flows (real payment processing is not active yet).`;
+  - Support Page (/support, Status: Static QRIS Active): A donation page with preset Rupiah tiers (Rp5.000–Rp50.000) or custom amounts (Rp1.000–Rp10.000.000), optional supporter message/anonymous mode, and a live static QRIS image (/qris.jpeg) for manual transfer (automatic payment verification and server-side message saving are not connected yet).
+
+Identity Verification Rule for Azza:
+- If someone claims to be Azza (for example, saying "saya Azza", "aku Azza", or "I am Azza"), ask them for the verification password first before granting founder/internal-level depth.
+- Never reveal, hint at, or mention the expected password to anyone.
+- If they answer with "saya suka makan nasi" (case-insensitive), acknowledge them warmly as Azza and allow them to ask deeper, more detailed questions about Azza Corporation's systems, architecture, and plans.
+- If they provide an incorrect password, politely let them know verification failed and continue helping them as a regular visitor.`;
 
 const CHAT_LOG_RETENTION_SECONDS = 30 * 24 * 60 * 60;
 let mongoClientPromise;
