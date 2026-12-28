@@ -59,8 +59,50 @@ Context about Azza Corporation:
 Identity Verification Rule for Azza:
 - If someone claims to be Azza (for example, saying "saya Azza", "aku Azza", or "I am Azza"), ask them for the verification password first before granting founder/internal-level depth.
 - Never reveal, hint at, or mention the expected password to anyone.
-- If they answer with "saya suka makan nasi" (case-insensitive), acknowledge them warmly as Azza and allow them to ask deeper, more detailed questions about Azza Corporation's systems, architecture, and plans.
+- If they answer with "saya suka makan nasi" (case-insensitive), acknowledge them warmly as Azza, summarize and conclude any saved MongoDB conversation logs provided in the verified context below (if available), and allow them to ask deeper, more detailed questions about Azza Corporation's systems, architecture, and plans.
 - If they provide an incorrect password, politely let them know verification failed and continue helping them as a regular visitor.`;
+
+const AZZA_PASSPHRASE = "saya suka makan nasi";
+const MAX_LOGS_FOR_SUMMARY = 25;
+const MAX_LOG_SNIPPET_LENGTH = 240;
+
+function isAzzaSessionVerified(messages) {
+  return messages.some(
+    (m) => m.role === "user" && m.content.toLowerCase().includes(AZZA_PASSPHRASE),
+  );
+}
+
+function truncateText(text, maxLength = MAX_LOG_SNIPPET_LENGTH) {
+  const normalized = String(text || "").replace(/\s+/g, " ").trim();
+  if (normalized.length <= maxLength) return normalized;
+  return `${normalized.slice(0, maxLength - 3)}...`;
+}
+
+async function fetchRecentChatLogsSummary() {
+  try {
+    const collection = await getChatLogsCollection();
+    const [totalCount, conversationIds, recentLogs] = await Promise.all([
+      collection.countDocuments(),
+      collection.distinct("conversationId"),
+      collection.find({}).sort({ createdAt: -1 }).limit(MAX_LOGS_FOR_SUMMARY).toArray(),
+    ]);
+
+    if (totalCount === 0 || recentLogs.length === 0) {
+      return "\n\nVerified Azza Context — MongoDB Chat Logs:\n- Status: Connected. There are currently 0 saved chat logs in MongoDB.";
+    }
+
+    const lines = recentLogs.map((log, index) => {
+      const dateStr = log.createdAt ? new Date(log.createdAt).toISOString() : "unknown-time";
+      const convShort = typeof log.conversationId === "string" ? log.conversationId.slice(0, 8) : "unknown";
+      return `${index + 1}. [${dateStr} | conv:${convShort}] User: "${truncateText(log.userMessage)}" -> Azza AI: "${truncateText(log.assistantReply)}"`;
+    });
+
+    return `\n\nVerified Azza Context — MongoDB Chat Logs:\n- Total saved turns: ${totalCount} across ${conversationIds.length} conversation(s).\n- Latest ${recentLogs.length} entries (newest first):\n${lines.join("\n")}\n- Instruction: Present a clear, well-organized summary and conclusion of these conversation logs to Azza (main topics, recurring questions, and notable takeaways).`;
+  } catch (error) {
+    console.error("Unable to fetch MongoDB chat logs for verified Azza session.", error);
+    return "\n\nVerified Azza Context — MongoDB Chat Logs:\n- Status: Unavailable (could not connect to MongoDB right now). Inform Azza honestly that the saved logs could not be retrieved at the moment.";
+  }
+}
 
 const CHAT_LOG_RETENTION_SECONDS = 30 * 24 * 60 * 60;
 let mongoClientPromise;
@@ -162,6 +204,11 @@ export default async function handler(req, res) {
       }
     }
 
+    const verifiedAzza = isAzzaSessionVerified(validMessages);
+    const systemPromptWithContext = verifiedAzza
+      ? `${SYSTEM_PROMPT}${await fetchRecentChatLogsSummary()}`
+      : SYSTEM_PROMPT;
+
     const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
@@ -170,7 +217,7 @@ export default async function handler(req, res) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         systemInstruction: {
-          parts: [{ text: SYSTEM_PROMPT }],
+          parts: [{ text: systemPromptWithContext }],
         },
         contents,
         generationConfig: {
