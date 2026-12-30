@@ -33,8 +33,8 @@ const DIVISIONS = [
     status: "Beta",
     icon: Building2,
     accent: "text-lime border-lime/25 bg-lime/10",
-    intro: "Platform manajemen rumah kos Indonesia: kamar, penghuni, dashboard operasional, dan portal penyewa.",
-    prompt: "Jelaskan lebih detail tentang EzIndustrion dan fitur yang sedang dikembangkan.",
+    intro: "Pusat aplikasi industri berbasis Rust dari Azza Corp: menaungi Boarding House System App dan Aplikasi Kasir (POS).",
+    prompt: "Jelaskan ekosistem EzIndustrion berbasis Rust beserta Boarding House System App dan Aplikasi Kasir.",
   },
   {
     name: "EzOrb",

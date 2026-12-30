@@ -20,7 +20,7 @@ export default function Home() {
               <span className="bg-gradient-to-r from-cosmic to-cosmic-soft bg-clip-text text-transparent">many stars.</span>
             </h1>
             <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-dust sm:text-lg">
-              Azza Corporation builds and nurtures independent digital products — from boarding house management to Linux distributions, smart keys, and AI agents.
+              Azza Corporation builds and nurtures independent digital products — from Rust-powered industrial software to Linux distributions, smart keys, and AI agents.
             </p>
             <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
               <a
@@ -54,8 +54,8 @@ export default function Home() {
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <DivisionCard
             name="EzIndustrion"
-            tagline="Boarding house management"
-            description="Rooms, tenants, dashboard, and tenant portal — calm property management for Indonesian kos."
+            tagline="Rust-powered industrial suite"
+            description="A hub for Azza Corp's industrial applications — featuring the Boarding House System App and upcoming POS cashier app, built with Rust."
             status="Beta"
             to="/ezindustrion"
             icon={Building2}
