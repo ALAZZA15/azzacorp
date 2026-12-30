@@ -17,7 +17,7 @@ interface Props {
 }
 
 const ACCENT: Record<Props["accent"], { glow: string; ring: string; text: string; bg: string }> = {
-  lime: { glow: "from-lime-400/20", ring: "ring-lime-400/30", text: "text-lime-400", bg: "bg-lime-400/10" },
+  lime: { glow: "from-lime/20", ring: "ring-lime/30", text: "text-lime", bg: "bg-lime/10" },
   cyan: { glow: "from-cosmic/20", ring: "ring-cosmic/30", text: "text-cosmic", bg: "bg-cosmic/10" },
   mars: { glow: "from-mars/20", ring: "ring-mars/30", text: "text-mars", bg: "bg-mars/10" },
   violet: { glow: "from-violet-400/20", ring: "ring-violet-400/30", text: "text-violet-400", bg: "bg-violet-400/10" },

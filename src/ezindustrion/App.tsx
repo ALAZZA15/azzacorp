@@ -3,6 +3,7 @@ import { Toaster } from "@/ezindustrion/components/ui/sonner";
 import OwnerLayout from "@/ezindustrion/components/OwnerLayout";
 import RequireRole from "@/ezindustrion/components/RequireRole";
 import Home from "@/ezindustrion/pages/Home";
+import Hub from "@/ezindustrion/pages/Hub";
 import Login from "@/ezindustrion/pages/Login";
 import Dashboard from "@/ezindustrion/pages/owner/Dashboard";
 import Rooms from "@/ezindustrion/pages/owner/Rooms";
@@ -16,7 +17,8 @@ export default function App() {
   return (
     <>
       <Routes>
-        <Route path="/ezindustrion" element={<Home />} />
+        <Route path="/ezindustrion" element={<Hub />} />
+        <Route path="/ezindustrion/boarding-house" element={<Home />} />
         <Route path="/ezindustrion/login" element={<Login />} />
         <Route
           path="/ezindustrion/owner"

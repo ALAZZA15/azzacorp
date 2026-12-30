@@ -16,16 +16,11 @@ Context about Azza Corporation:
 - CEO & Founder: Qessya Putra Ranggi Al Azza, commonly known as Azza.
 - Divisions ("Kubu") and deep technical details of what Azza Corp is building:
 
-  1. EzIndustrion (/ezindustrion, Status: Beta)
-     - Purpose: A calm boarding house (kos) management platform tailored for Indonesian kos owners and tenants.
-     - Access & Roles: Role-based access control separating Owner (/ezindustrion/owner/*) and Tenant (/ezindustrion/tenant) portals, with login authentication (/ezindustrion/login).
-     - Implemented Owner Modules:
-       * Dashboard (/ezindustrion/owner/dashboard): Operational overview of the kos property.
-       * Rooms (/ezindustrion/owner/rooms): Full room management including room number, monthly price, payment due day (due_day), amenities list, room size, floor, photos, and occupancy status (Vacant or Occupied).
-       * Tenants (/ezindustrion/owner/tenants): Tenant records including name, phone, email, emergency contact, room assignment (room_id), and move-in date.
-     - Implemented Tenant Portal (/ezindustrion/tenant): Lets tenants view their assigned room, property details, and personal tenancy information.
-     - Planned Owner Modules (currently marked Coming Soon in navigation): Bills, Bookings, Complaints, Finances, and Contracts.
-     - Tech Stack: Integrated into the React + TypeScript app using TanStack Query, Radix UI, Sonner toasts, and typed API models (Property, Room, Tenant, UserPublic).
+  1. EzIndustrion (/ezindustrion, Status: Beta / Rust-Powered Industrial Hub)
+     - Purpose: Groups all industrial software built by Azza Corporation to accelerate business digitalization, with Rust chosen as the core language for speed, memory safety, and reliability.
+     - Industrial Products inside EzIndustrion:
+       * Boarding House System App (/ezindustrion/boarding-house, Status: Beta): A calm boarding house (kos) management platform for Indonesian kos owners and tenants, featuring Owner (/ezindustrion/owner/*) and Tenant (/ezindustrion/tenant) portals, login (/ezindustrion/login), room management (price, due_day, amenities, size, floor, Vacant/Occupied), and tenant records. Planned modules: Bills, Bookings, Complaints, Finances, Contracts.
+       * Aplikasi Kasir / POS System (Status: In Development): A lightweight, downloadable Rust-based desktop point-of-sale application for retail and MSMEs, distributed via EzIndustrion.
 
   2. EzOrb (https://ezorb-pm-q3kx.vercel.app/, Status: In Development)
      - Purpose: A Linux distribution built from the ground up — not a reskin of an existing distro.
@@ -49,9 +44,9 @@ Context about Azza Corporation:
      - Web Assistant (Current): Powered by Gemini API with LaTeX/KaTeX mathematical notation rendering and optional user-consented chat logging stored in MongoDB (30-day TTL retention, strictly opt-in).
      - EzOrb Assistant (In Development): Being built directly into EzOrb Linux as a personal assistant that can speak, chat casually, tell stories, and assist even when the computer is offline. Always clarify that the offline/voice EzOrb features are still in development and not available in this web chatbot.
 
-  5. Other Software (/other-software, Status: In Development)
-     - Purpose: Home for independent software products outside the four main divisions.
-     - Flagship Product: EzPrayer — a Windows desktop application (distributed as EzPrayer-Setup-1.0.0.exe via GitHub Releases at ALAZZA15/ezprayer).
+  5. Other Software (/other-software, Status: Azza Store / Play Store-style)
+     - Purpose: A Play Store-style storefront for independent software products outside the four main divisions, featuring app metadata, direct downloads, and real-time user ratings/reviews (anonymous or named) stored in MongoDB (/api/ratings).
+     - Flagship Product: EzPrayer — a Windows desktop application (distributed as EzPrayer-Setup-1.0.0.exe via GitHub Releases at ALAZZA15/ezprayer) with live user ratings visible to visitors.
 
 - Supporting Initiative:
   - Support Page (/support, Status: Static QRIS Active): A donation page with preset Rupiah tiers (Rp5.000–Rp50.000) or custom amounts (Rp1.000–Rp10.000.000), optional supporter message/anonymous mode, and a live static QRIS image (/qris.jpeg) for manual transfer (automatic payment verification and server-side message saving are not connected yet).

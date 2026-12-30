@@ -11,6 +11,7 @@ import {
   MapPin,
   Radio,
   RefreshCw,
+  ShieldAlert,
   ShieldCheck,
   Smartphone,
   Terminal,
@@ -18,13 +19,14 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
-type CommandType = "UNLOCK" | "LOCK" | "PING_GPS";
+type CommandType = "UNLOCK" | "LOCK" | "PING_GPS" | "SPOOF_ATTACK";
 
 interface SimStep {
   id: string;
   node: string;
   label: string;
   detail: string;
+  passed: boolean;
 }
 
 const ARCHITECTURE_PILLARS = [
@@ -82,6 +84,39 @@ const HANDSHAKE_FLOW = [
 ];
 
 function buildSimulationLogs(cmd: CommandType): SimStep[] {
+  if (cmd === "SPOOF_ATTACK") {
+    return [
+      {
+        id: "sign",
+        node: "UNKNOWN_SENDER",
+        label: "Intercepted forged UNLOCK frame (untrusted key)",
+        detail: "sig=0x00dead...beef (tidak cocok dengan Private Key perangkat)",
+        passed: false,
+      },
+      {
+        id: "hash",
+        node: "SHA256_ENGINE",
+        label: "Compute ESP32 SHA-256 integrity digest",
+        detail: "sha256=e99a18c428cb38d5...f26089d1 (digest mismatch)",
+        passed: false,
+      },
+      {
+        id: "lora",
+        node: "LORA_RX_433MHz",
+        label: "Packet received with unverified Public Key",
+        detail: "pubkey=0x04ff...0001 | REPLAY_NONCE=EXPIRED",
+        passed: false,
+      },
+      {
+        id: "verify",
+        node: "ESP32_FIREWALL",
+        label: "Handshake rejected — Digital Signature invalid",
+        detail: "ACCESS_DENIED -> RELAY_IGNITION LOCKED & ALERT LOGGED",
+        passed: false,
+      },
+    ];
+  }
+
   const cmdHash =
     cmd === "UNLOCK"
       ? "8f4e2a9c71b0d4e3...9a12c4f0"
@@ -102,24 +137,28 @@ function buildSimulationLogs(cmd: CommandType): SimStep[] {
       node: "ANDROID_APP",
       label: `Sign command [${cmd}] with device Private Key`,
       detail: "sig=0x7a9f...e41c (private key tetap di perangkat)",
+      passed: true,
     },
     {
       id: "hash",
       node: "SHA256_ENGINE",
       label: "Generate SHA-256 integrity digest",
       detail: `sha256=${cmdHash}`,
+      passed: true,
     },
     {
       id: "lora",
       node: "LORA_TX_433MHz",
       label: "Transmit encrypted frame + Public Key over LoRa",
       detail: "pubkey=0x04b8...91f2 | RSSI=-64 dBm | SNR=+9.5 dB",
+      passed: true,
     },
     {
       id: "verify",
       node: "ESP32_HANDSHAKE",
       label: "Verify Digital Signature & SHA-256 handshake",
       detail: `HANDSHAKE_OK -> ${actionResult}`,
+      passed: true,
     },
   ];
 }
@@ -151,6 +190,19 @@ export default function SmartKey() {
       <div className="pointer-events-none absolute left-1/2 top-16 size-[28rem] -translate-x-1/2 rounded-full bg-mars/15 blur-[140px]" />
 
       <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+        {/* SOC Security Telemetry Strip */}
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-mars/25 bg-space-deep/90 px-4 py-2.5 font-mono text-[11px] text-dust backdrop-blur">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="inline-flex items-center gap-1.5 text-emerald-300">
+              <span className="size-2 animate-pulse rounded-full bg-emerald-400" />
+              PERIMETER: ARMED
+            </span>
+            <span>CIPHER: SHA-256 + ECC</span>
+            <span>CHANNEL: LORA_433MHz</span>
+          </div>
+          <span className="text-mars-soft">KEYSTORE: HARDWARE_BOUND</span>
+        </div>
+
         <Link
           to="/"
           className="inline-flex items-center gap-2 text-sm font-medium text-dust transition-colors hover:text-bone"
@@ -304,6 +356,18 @@ export default function SmartKey() {
                 <MapPin className="size-3.5" />
                 PING_GPS
               </button>
+              <button
+                type="button"
+                onClick={() => runSimulation("SPOOF_ATTACK")}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-mono text-xs font-semibold transition-colors ${
+                  selectedCmd === "SPOOF_ATTACK"
+                    ? "bg-amber-500 text-space"
+                    : "border border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
+                }`}
+              >
+                <ShieldAlert className="size-3.5" />
+                TEST_INTRUSION
+              </button>
             </div>
           </div>
 
@@ -311,7 +375,11 @@ export default function SmartKey() {
             {logs.map((entry, idx) => (
               <div
                 key={entry.id}
-                className="flex flex-col gap-1 rounded-2xl border border-white/5 bg-space-soft/40 p-4 sm:flex-row sm:items-center sm:justify-between"
+                className={`flex flex-col gap-1 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
+                  entry.passed
+                    ? "border-white/5 bg-space-soft/40"
+                    : "border-mars/30 bg-mars/10"
+                }`}
               >
                 <div className="flex items-start gap-3">
                   <span className="mt-0.5 text-mars-soft">0{idx + 1}</span>
@@ -322,10 +390,17 @@ export default function SmartKey() {
                     <p className="mt-1 text-xs text-dust">{entry.detail}</p>
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1 self-start rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] text-emerald-300 sm:self-center">
-                  <CheckCircle2 className="size-3" />
-                  VERIFIED
-                </span>
+                {entry.passed ? (
+                  <span className="inline-flex items-center gap-1 self-start rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] text-emerald-300 sm:self-center">
+                    <CheckCircle2 className="size-3" />
+                    VERIFIED
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 self-start rounded-full bg-mars/20 px-2.5 py-1 text-[11px] text-mars-soft sm:self-center">
+                    <ShieldAlert className="size-3" />
+                    BLOCKED
+                  </span>
+                )}
               </div>
             ))}
           </div>

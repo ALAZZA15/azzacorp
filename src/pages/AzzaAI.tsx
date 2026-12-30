@@ -288,7 +288,7 @@ export default function AzzaAI() {
       </div>
 
       {/* Chat container */}
-      <div className="relative mt-6 flex h-[58dvh] min-h-[380px] flex-col overflow-hidden rounded-3xl border border-white/10 bg-space-soft/50 backdrop-blur-xl">
+      <div className="relative mt-6 flex h-[62dvh] min-h-[400px] max-h-[680px] flex-col overflow-hidden rounded-3xl border border-white/10 bg-space-soft/50 backdrop-blur-xl">
         <div ref={messagesContainerRef} className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
           {messages.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center">

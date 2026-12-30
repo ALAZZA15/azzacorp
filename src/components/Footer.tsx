@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import Brand from "@/components/Brand";
 
 export default function Footer() {
@@ -15,11 +16,11 @@ export default function Footer() {
           <div>
             <h4 className="text-xs font-semibold uppercase tracking-wider text-dust">Divisions</h4>
             <ul className="mt-4 space-y-2 text-sm text-bone/80">
-              <li><a href="/ezindustrion" className="transition-colors hover:text-cosmic">EzIndustrion</a></li>
+              <li><Link to="/ezindustrion" className="transition-colors hover:text-cosmic">EzIndustrion</Link></li>
               <li><a href="https://ezorb-pm-q3kx.vercel.app/" target="_blank" rel="noreferrer" className="transition-colors hover:text-cosmic">EzOrb</a></li>
-              <li><a href="/smartkey" className="transition-colors hover:text-cosmic">Smart Key</a></li>
-              <li><a href="/ai" className="transition-colors hover:text-cosmic">Azza AI</a></li>
-              <li><a href="/other-software" className="transition-colors hover:text-cosmic">Other Software</a></li>
+              <li><Link to="/smartkey" className="transition-colors hover:text-cosmic">Smart Key</Link></li>
+              <li><Link to="/ai" className="transition-colors hover:text-cosmic">Azza AI</Link></li>
+              <li><Link to="/other-software" className="transition-colors hover:text-cosmic">Other Software</Link></li>
             </ul>
           </div>
 
@@ -36,7 +37,7 @@ export default function Footer() {
                   GitHub
                 </a>
               </li>
-              <li><a href="/support" className="transition-colors hover:text-cosmic">Dukung Azza Corp</a></li>
+              <li><Link to="/support" className="transition-colors hover:text-cosmic">Dukung Azza Corp</Link></li>
             </ul>
           </div>
         </div>

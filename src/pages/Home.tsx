@@ -96,6 +96,15 @@ export default function Home() {
             icon={Boxes}
             accent="cyan"
           />
+          <DivisionCard
+            name="Support Azza"
+            tagline="Community backing"
+            description="Help keep independent Azza Corp projects growing through QRIS support and encouragement."
+            status="Live"
+            to="/support"
+            icon={Heart}
+            accent="cyan"
+          />
         </div>
       </section>
 
