@@ -2,8 +2,9 @@ import { MongoClient } from "mongodb";
 
 const ALLOWED_APPS = new Set(["ezprayer"]);
 let mongoClientPromise;
+let indexesPromise;
 
-async function getRatingsCollection() {
+async function getCollections() {
   const uri = process.env.MONGODB_URI;
   if (!uri) {
     throw new Error("MONGODB_URI belum dikonfigurasi.");
@@ -18,16 +19,112 @@ async function getRatingsCollection() {
   }
 
   const client = await mongoClientPromise;
-  const collection = client
-    .db(process.env.MONGODB_DB || "azzacorp")
-    .collection("app_ratings");
+  const db = client.db(process.env.MONGODB_DB || "azzacorp");
+  const ratingsCollection = db.collection("app_ratings");
+  const feedbackLogsCollection = db.collection("app_feedback_logs");
 
-  await collection.createIndex({ appId: 1, createdAt: -1 }, { name: "app_ratings_lookup" });
-  return collection;
+  if (!indexesPromise) {
+    indexesPromise = Promise.all([
+      ratingsCollection.createIndex({ appId: 1, createdAt: -1 }, { name: "app_ratings_lookup" }),
+      feedbackLogsCollection.createIndex(
+        { sentiment: 1, appId: 1, createdAt: -1 },
+        { name: "app_feedback_logs_sentiment" },
+      ),
+    ]).catch((error) => {
+      indexesPromise = undefined;
+      throw error;
+    });
+  }
+  await indexesPromise;
+
+  return { ratingsCollection, feedbackLogsCollection };
 }
 
-async function getSummaryForApp(collection, appId) {
-  const [stats] = await collection
+function buildFallbackResponse(appId, name, rating, comment) {
+  const hasNegativeWords =
+    /\b(jelek|buruk|error|bug|crash|lemot|lambat|rusak|gagal|kecewa|parah|susah)\b/i.test(comment);
+  const sentiment = rating <= 3 || hasNegativeWords ? "negative" : "positive";
+  const displayName = name || "kak";
+
+  const aiReply =
+    sentiment === "positive"
+      ? `Terima kasih ${displayName} sudah memberikan rating ${rating}/5 untuk ${appId}! Masukan positifmu sangat berarti bagi pengembangan Azza Corp.`
+      : `Terima kasih ${displayName} atas masukan jujurnya (${rating}/5). Catatan ini sudah kami rekam untuk bahan perbaikan ${appId} di versi berikutnya.`;
+
+  return { sentiment, aiReply };
+}
+
+async function generateAiReviewResponse({ appId, name, rating, comment }) {
+  const fallback = buildFallbackResponse(appId, name, rating, comment);
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return fallback;
+  }
+
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+  const prompt = `Kamu adalah Azza AI, asisten resmi Azza Corporation di Azza Store.
+Seseorang baru saja memberi rating untuk aplikasi "${appId}":
+- Nama: ${name || "Anonim"}
+- Bintang: ${rating}/5
+- Komentar: ${comment ? `"${comment}"` : "(tidak ada komentar)"}
+
+Tugasmu:
+1. Tentukan sentimen ulasan ini: "positive" atau "negative" (jika bintang <= 3 atau komentar berisi keluhan/kritik/bug/ketidakpuasan, klasifikasikan sebagai "negative").
+2. Tulis balasan singkat (1-3 kalimat, bahasa Indonesia yang ramah, tenang, dan profesional) untuk menanggapi ulasan tersebut. Jika positif, ucapkan terima kasih. Jika negatif, akui keluhannya dengan empati dan sampaikan bahwa catatan ini akan dipakai untuk peningkatan di versi selanjutnya.
+
+Balas HANYA dengan JSON valid tanpa markdown code fence:
+{"sentiment":"positive"|"negative","reply":"..."}`;
+
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.4,
+          maxOutputTokens: 256,
+        },
+      }),
+    });
+
+    if (!res.ok) {
+      return fallback;
+    }
+
+    const data = await res.json();
+    const rawText =
+      data?.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text || "")
+        .join("")
+        .trim() || "";
+
+    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) {
+      return fallback;
+    }
+
+    const parsed = JSON.parse(jsonMatch[0]);
+    const sentiment =
+      parsed.sentiment === "negative" || parsed.sentiment === "positive"
+        ? parsed.sentiment
+        : fallback.sentiment;
+    const aiReply =
+      typeof parsed.reply === "string" && parsed.reply.trim().length > 0
+        ? parsed.reply.trim()
+        : fallback.aiReply;
+
+    return { sentiment, aiReply };
+  } catch (error) {
+    console.error("Failed to generate AI reply for rating:", error);
+    return fallback;
+  }
+}
+
+async function getSummaryForApp(ratingsCollection, appId) {
+  const [stats] = await ratingsCollection
     .aggregate([
       { $match: { appId } },
       {
@@ -40,8 +137,22 @@ async function getSummaryForApp(collection, appId) {
     ])
     .toArray();
 
-  const reviews = await collection
-    .find({ appId }, { projection: { _id: 0, appId: 1, name: 1, rating: 1, comment: 1, createdAt: 1 } })
+  const reviews = await ratingsCollection
+    .find(
+      { appId },
+      {
+        projection: {
+          _id: 0,
+          appId: 1,
+          name: 1,
+          rating: 1,
+          comment: 1,
+          sentiment: 1,
+          aiReply: 1,
+          createdAt: 1,
+        },
+      },
+    )
     .sort({ createdAt: -1 })
     .limit(20)
     .toArray();
@@ -62,8 +173,8 @@ export default async function handler(req, res) {
 
   if (req.method === "GET") {
     try {
-      const collection = await getRatingsCollection();
-      const summary = await getSummaryForApp(collection, appId);
+      const { ratingsCollection } = await getCollections();
+      const summary = await getSummaryForApp(ratingsCollection, appId);
       return res.status(200).json(summary);
     } catch (error) {
       console.error("Failed to fetch app ratings:", error);
@@ -94,21 +205,44 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: "Ulasan maksimal 300 karakter." });
       }
 
-      const collection = await getRatingsCollection();
-      await collection.insertOne({
+      const reviewerName = rawName || "Anonim";
+      const { sentiment, aiReply } = await generateAiReviewResponse({
         appId,
-        name: rawName || "Anonim",
+        name: reviewerName,
         rating,
         comment: rawComment,
-        createdAt: new Date(),
       });
 
-      const summary = await getSummaryForApp(collection, appId);
+      const createdAt = new Date();
+      const { ratingsCollection, feedbackLogsCollection } = await getCollections();
+
+      await Promise.all([
+        ratingsCollection.insertOne({
+          appId,
+          name: reviewerName,
+          rating,
+          comment: rawComment,
+          sentiment,
+          aiReply,
+          createdAt,
+        }),
+        feedbackLogsCollection.insertOne({
+          appId,
+          name: reviewerName,
+          rating,
+          comment: rawComment,
+          sentiment,
+          aiReply,
+          createdAt,
+        }),
+      ]);
+
+      const summary = await getSummaryForApp(ratingsCollection, appId);
       return res.status(201).json(summary);
     } catch (error) {
       console.error("Failed to save app rating:", error);
       return res.status(503).json({
-        error: "Gagal menyimpan rating ke MongoDB. Coba lagi nanti.",
+        error: "Gagal menyimpan rating. Coba lagi nanti.",
       });
     }
   }

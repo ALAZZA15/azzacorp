@@ -164,11 +164,63 @@ function FormattedMessage({ content }: { content: string }) {
   );
 }
 
+const CONSENT_STORAGE_KEY = "azzacorp_ai_consent_v1";
+const CONSENT_TTL_MS = 30 * 60 * 1000;
+
+interface StoredConsent {
+  accepted: boolean;
+  expiresAt: number;
+  deviceSignature: string;
+}
+
+function getDeviceSignature(): string {
+  if (typeof window === "undefined") return "server";
+  return `${navigator.userAgent}|${navigator.platform}|${window.screen.width}x${window.screen.height}`;
+}
+
+function readValidConsent(): StoredConsent | null {
+  try {
+    const raw = window.localStorage.getItem(CONSENT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredConsent>;
+    if (
+      typeof parsed.accepted !== "boolean" ||
+      typeof parsed.expiresAt !== "number" ||
+      parsed.deviceSignature !== getDeviceSignature() ||
+      Date.now() >= parsed.expiresAt
+    ) {
+      return null;
+    }
+    return parsed as StoredConsent;
+  } catch {
+    return null;
+  }
+}
+
+function writeConsent(accepted: boolean): StoredConsent {
+  const record: StoredConsent = {
+    accepted,
+    expiresAt: Date.now() + CONSENT_TTL_MS,
+    deviceSignature: getDeviceSignature(),
+  };
+  try {
+    window.localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(record));
+  } catch {
+    // Ignore storage quota / private mode errors
+  }
+  return record;
+}
+
 export default function AzzaAI() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [conversationId, setConversationId] = useState(() => crypto.randomUUID());
-  const [saveChatConsent, setSaveChatConsent] = useState(false);
+  const [saveChatConsent, setSaveChatConsent] = useState<boolean>(() => {
+    const existing = readValidConsent();
+    return existing ? existing.accepted : false;
+  });
+  const [showConsentModal, setShowConsentModal] = useState<boolean>(() => readValidConsent() === null);
+  const [pendingMessage, setPendingMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
@@ -179,7 +231,7 @@ export default function AzzaAI() {
     messagesContainer?.scrollTo({ top: messagesContainer.scrollHeight, behavior: "smooth" });
   }, [messages, loading]);
 
-  async function sendMessage(text: string) {
+  async function dispatchMessage(text: string, consentOverride?: boolean) {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
 
@@ -202,7 +254,7 @@ export default function AzzaAI() {
         body: JSON.stringify({
           messages: nextMessages.map(({ role, content }) => ({ role, content })),
           conversationId,
-          saveChatLog: saveChatConsent,
+          saveChatLog: consentOverride ?? saveChatConsent,
         }),
       });
 
@@ -222,6 +274,35 @@ export default function AzzaAI() {
       setError(err instanceof Error ? err.message : "Gagal menghubungi Azza AI.");
     } finally {
       setLoading(false);
+      inputRef.current?.focus();
+    }
+  }
+
+  async function sendMessage(text: string) {
+    const trimmed = text.trim();
+    if (!trimmed || loading) return;
+
+    const validConsent = readValidConsent();
+    if (!validConsent) {
+      setPendingMessage(trimmed);
+      setShowConsentModal(true);
+      return;
+    }
+
+    setSaveChatConsent(validConsent.accepted);
+    await dispatchMessage(trimmed, validConsent.accepted);
+  }
+
+  function handleConsentChoice(accepted: boolean) {
+    writeConsent(accepted);
+    setSaveChatConsent(accepted);
+    setShowConsentModal(false);
+
+    if (pendingMessage) {
+      const queued = pendingMessage;
+      setPendingMessage(null);
+      void dispatchMessage(queued, accepted);
+    } else {
       inputRef.current?.focus();
     }
   }
@@ -366,19 +447,6 @@ export default function AzzaAI() {
 
         {/* Input bar */}
         <form onSubmit={handleSubmit} className="border-t border-white/10 bg-space/60 p-3 sm:p-4">
-          <label className="mb-3 flex cursor-pointer items-start gap-2 text-xs leading-relaxed text-dust">
-            <input
-              type="checkbox"
-              checked={saveChatConsent}
-              onChange={(event) => setSaveChatConsent(event.target.checked)}
-              className="mt-0.5 size-4 shrink-0 accent-violet-400"
-              data-testid="chat-log-consent"
-            />
-            <span>
-              Saya setuju pesan dan jawaban baru disimpan di MongoDB hingga 30 hari untuk evaluasi interaksi Azza AI.
-              Persetujuan opsional; pesan tanpa centang tidak dicatat. Pesan tetap diproses oleh layanan AI Google agar bisa dijawab, dan log tidak otomatis melatih model.
-            </span>
-          </label>
           <div className="flex items-end gap-2">
             <textarea
               ref={inputRef}
@@ -449,6 +517,48 @@ export default function AzzaAI() {
           })}
         </div>
       </div>
+
+      {/* Consent Pop-up (30 minutes per device session) */}
+      {showConsentModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="azza-ai-consent-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-md rounded-3xl border border-violet-400/30 bg-space-soft p-6 shadow-2xl sm:p-7">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-2xl bg-violet-400/15 text-violet-300 ring-1 ring-violet-400/30">
+                <Bot className="size-5" />
+              </span>
+              <h2 id="azza-ai-consent-title" className="font-heading text-lg font-bold text-bone">
+                Izin Pencatatan Percakapan
+              </h2>
+            </div>
+
+            <p className="mt-4 text-sm leading-relaxed text-dust">
+              Setiap percakapan dengan Azza AI akan dicatat dan digunakan untuk melatih serta meningkatkan kualitas percakapan chatbot. Pilihan ini berlaku selama 30 menit untuk sesi perangkatmu saat ini.
+            </p>
+
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => handleConsentChoice(false)}
+                className="inline-flex h-11 items-center justify-center rounded-full border border-white/15 bg-space/60 px-4 text-sm font-semibold text-dust transition-colors hover:border-white/30 hover:text-bone"
+              >
+                Don&apos;t Accept
+              </button>
+              <button
+                type="button"
+                onClick={() => handleConsentChoice(true)}
+                className="inline-flex h-11 items-center justify-center rounded-full bg-violet-500 px-4 text-sm font-semibold text-white transition-colors hover:bg-violet-400"
+              >
+                Accept
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

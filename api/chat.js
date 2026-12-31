@@ -41,11 +41,11 @@ Context about Azza Corporation:
        4) The ESP32 performs an encrypted Handshake, checks the SHA-256 digest, and verifies the Digital Signature against the Public Key. Only when verification succeeds does it trigger the motorcycle relay or transmit GPS Latitude/Longitude back.
 
   4. Azza AI (/ai, Status: Beta)
-     - Web Assistant (Current): Powered by Gemini API with LaTeX/KaTeX mathematical notation rendering and optional user-consented chat logging stored in MongoDB (30-day TTL retention, strictly opt-in).
+     - Web Assistant (Current): Interactive web assistant with LaTeX/KaTeX mathematical notation rendering and optional user-consented chat logging.
      - EzOrb Assistant (In Development): Being built directly into EzOrb Linux as a personal assistant that can speak, chat casually, tell stories, and assist even when the computer is offline. Always clarify that the offline/voice EzOrb features are still in development and not available in this web chatbot.
 
   5. Other Software (/other-software, Status: Azza Store / Play Store-style)
-     - Purpose: A Play Store-style storefront for independent software products outside the four main divisions, featuring app metadata, direct downloads, and real-time user ratings/reviews (anonymous or named) stored in MongoDB (/api/ratings).
+     - Purpose: A Play Store-style storefront for independent software products outside the four main divisions, featuring app metadata, direct downloads, and real-time user ratings/reviews (anonymous or named).
      - Flagship Product: EzPrayer — a Windows desktop application (distributed as EzPrayer-Setup-1.0.0.exe via GitHub Releases at ALAZZA15/ezprayer) with live user ratings visible to visitors.
 
 - Supporting Initiative:
@@ -76,23 +76,43 @@ function truncateText(text, maxLength = MAX_LOG_SNIPPET_LENGTH) {
 async function fetchRecentChatLogsSummary() {
   try {
     const collection = await getChatLogsCollection();
-    const [totalCount, conversationIds, recentLogs] = await Promise.all([
+    const client = await mongoClientPromise;
+    const feedbackCollection = client
+      .db(process.env.MONGODB_DB || "azzacorp")
+      .collection("app_feedback_logs");
+
+    const [totalCount, conversationIds, recentLogs, negativeFeedback, positiveFeedback] = await Promise.all([
       collection.countDocuments(),
       collection.distinct("conversationId"),
       collection.find({}).sort({ createdAt: -1 }).limit(MAX_LOGS_FOR_SUMMARY).toArray(),
+      feedbackCollection.find({ sentiment: "negative" }).sort({ createdAt: -1 }).limit(15).toArray(),
+      feedbackCollection.find({ sentiment: "positive" }).sort({ createdAt: -1 }).limit(15).toArray(),
     ]);
 
-    if (totalCount === 0 || recentLogs.length === 0) {
-      return "\n\nVerified Azza Context — MongoDB Chat Logs:\n- Status: Connected. There are currently 0 saved chat logs in MongoDB.";
-    }
+    const chatSection =
+      totalCount === 0 || recentLogs.length === 0
+        ? "\n\nVerified Azza Context — MongoDB Chat Logs:\n- Status: Connected. There are currently 0 saved chat logs in MongoDB."
+        : `\n\nVerified Azza Context — MongoDB Chat Logs:\n- Total saved turns: ${totalCount} across ${conversationIds.length} conversation(s).\n- Latest ${recentLogs.length} entries (newest first):\n${recentLogs
+            .map((log, index) => {
+              const dateStr = log.createdAt ? new Date(log.createdAt).toISOString() : "unknown-time";
+              const convShort = typeof log.conversationId === "string" ? log.conversationId.slice(0, 8) : "unknown";
+              return `${index + 1}. [${dateStr} | conv:${convShort}] User: "${truncateText(log.userMessage)}" -> Azza AI: "${truncateText(log.assistantReply)}"`;
+            })
+            .join("\n")}`;
 
-    const lines = recentLogs.map((log, index) => {
-      const dateStr = log.createdAt ? new Date(log.createdAt).toISOString() : "unknown-time";
-      const convShort = typeof log.conversationId === "string" ? log.conversationId.slice(0, 8) : "unknown";
-      return `${index + 1}. [${dateStr} | conv:${convShort}] User: "${truncateText(log.userMessage)}" -> Azza AI: "${truncateText(log.assistantReply)}"`;
-    });
+    const formatFeedbackList = (items) =>
+      items.length === 0
+        ? "  (Belum ada)"
+        : items
+            .map((item, idx) => {
+              const dateStr = item.createdAt ? new Date(item.createdAt).toISOString() : "unknown-time";
+              return `  ${idx + 1}. [${dateStr} | ${item.appId}] ${item.name} (${item.rating}/5): "${truncateText(item.comment || "(tanpa komentar)")}"`;
+            })
+            .join("\n");
 
-    return `\n\nVerified Azza Context — MongoDB Chat Logs:\n- Total saved turns: ${totalCount} across ${conversationIds.length} conversation(s).\n- Latest ${recentLogs.length} entries (newest first):\n${lines.join("\n")}\n- Instruction: Present a clear, well-organized summary and conclusion of these conversation logs to Azza (main topics, recurring questions, and notable takeaways).`;
+    const feedbackSection = `\n\nVerified Azza Context — Azza Store Feedback Logs (Separated by Sentiment):\n- Negative Feedback (Perlu Perbaikan untuk Versi Selanjutnya, ${negativeFeedback.length} terbaru):\n${formatFeedbackList(negativeFeedback)}\n- Positive Feedback (${positiveFeedback.length} terbaru):\n${formatFeedbackList(positiveFeedback)}\n- Instruction: Present a clear, well-organized summary and conclusion of both the conversation logs and the separated Positive vs Negative app feedback logs to Azza, highlighting actionable fixes for the negative feedback.`;
+
+    return `${chatSection}${feedbackSection}`;
   } catch (error) {
     console.error("Unable to fetch MongoDB chat logs for verified Azza session.", error);
     return "\n\nVerified Azza Context — MongoDB Chat Logs:\n- Status: Unavailable (could not connect to MongoDB right now). Inform Azza honestly that the saved logs could not be retrieved at the moment.";
@@ -151,7 +171,7 @@ export default async function handler(req, res) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return res.status(500).json({
-      error: "GEMINI_API_KEY belum dikonfigurasi di environment variables.",
+      error: "Layanan Azza AI belum tersedia saat ini.",
     });
   }
 
@@ -225,8 +245,7 @@ export default async function handler(req, res) {
     const data = await geminiRes.json();
 
     if (!geminiRes.ok) {
-      const msg = data?.error?.message || "Failed to get response from Gemini.";
-      return res.status(geminiRes.status).json({ error: msg });
+      return res.status(geminiRes.status).json({ error: "Gagal mendapatkan respons dari Azza AI." });
     }
 
     const reply =
@@ -236,7 +255,7 @@ export default async function handler(req, res) {
         .trim() || "";
 
     if (!reply) {
-      return res.status(502).json({ error: "Empty response from Gemini." });
+      return res.status(502).json({ error: "Respons Azza AI kosong." });
     }
 
     if (saveChatLog) {

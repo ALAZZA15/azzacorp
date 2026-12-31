@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import {
   ArrowDownToLine,
   ArrowLeft,
+  Bot,
   CheckCircle2,
   ExternalLink,
   HardDriveDownload,
@@ -40,6 +41,8 @@ interface ReviewItem {
   name: string;
   rating: number;
   comment: string;
+  sentiment?: "positive" | "negative";
+  aiReply?: string;
   createdAt: string;
 }
 
@@ -337,7 +340,7 @@ export default function OtherSoftware() {
                 >
                   <h2 className="font-heading text-xl font-bold text-bone">Beri rating &amp; ulasan</h2>
                   <p className="mt-1 text-xs text-dust">
-                    Bisa anonim atau pakai nama — tersimpan realtime ke MongoDB.
+                    Bisa anonim atau pakai nama — ulasan langsung tampil setelah dikirim.
                   </p>
 
                   <div className="mt-5">
@@ -416,7 +419,7 @@ export default function OtherSoftware() {
                 <div className="flex items-center justify-between border-b border-white/10 pb-4">
                   <div>
                     <h2 className="font-heading text-xl font-bold text-bone">Rating &amp; Ulasan</h2>
-                    <p className="text-xs text-dust">Diambil langsung dari database MongoDB</p>
+                    <p className="text-xs text-dust">Ulasan pengguna terbaru</p>
                   </div>
                   <div className="text-right">
                     <p className="font-heading text-3xl font-bold text-bone">
@@ -448,6 +451,17 @@ export default function OtherSoftware() {
                               <User className="size-3.5" />
                             </span>
                             <span className="text-sm font-semibold text-bone">{item.name}</span>
+                            {item.sentiment && (
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                                  item.sentiment === "negative"
+                                    ? "bg-mars/15 text-mars-soft"
+                                    : "bg-emerald-500/15 text-emerald-300"
+                                }`}
+                              >
+                                {item.sentiment === "negative" ? "Perlu Perbaikan" : "Positif"}
+                              </span>
+                            )}
                           </div>
                           <StarDisplay rating={item.rating} />
                         </div>
@@ -461,6 +475,17 @@ export default function OtherSoftware() {
                             year: "numeric",
                           })}
                         </p>
+                        {item.aiReply && (
+                          <div className="mt-3 rounded-xl border border-violet-400/20 bg-violet-400/5 p-3">
+                            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-violet-300">
+                              <Bot className="size-3.5" />
+                              Balasan Azza AI
+                            </div>
+                            <p className="mt-1 text-xs leading-relaxed text-bone/90">
+                              {item.aiReply}
+                            </p>
+                          </div>
+                        )}
                       </div>
                     ))
                   )}
